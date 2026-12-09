@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Building HP — рейд-калькулятор</title>
+<meta name="theme-color" content="#1a1511">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3ede4;--bg2:#e8dfd2;--sf:#fffaf3;--line:#d6c8b6;--rust:#b0451b;--rd:#f1d6c4;--ok:#3d7a1c;--mu:#75685a;--fg:#2a211a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1511;--bg2:#221c17;--sf:#2a231d;--line:#3d342c;--rust:#e0743a;--rd:#4a2b1a;--ok:#8fc45a;--mu:#a09182;--fg:#efe5d8}}
+:root[data-theme="dark"]{--bg:#1a1511;--bg2:#221c17;--sf:#2a231d;--line:#3d342c;--rust:#e0743a;--rd:#4a2b1a;--ok:#8fc45a;--mu:#a09182;--fg:#efe5d8}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg2);color:var(--fg);font:15px/1.4 "Barlow","Segoe UI",system-ui,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:430px;min-height:100vh;background:var(--bg);padding-bottom:84px}
+h1,h2,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
+header{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--rust);color:var(--bg);display:grid;place-items:center;font-weight:800}
+h1{margin:0;font-size:22px;line-height:1}
+header p{margin:2px 0 0;color:var(--mu);font-size:12px}
+main{padding:16px}
+section{display:grid;gap:12px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{margin:0 0 8px;font-size:21px}
+.mu{color:var(--mu)}.xs{font-size:12px}.ok{color:var(--ok)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.seg button,.btn,.chip{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 12px}
+.on{border-color:var(--rust)!important;background:var(--rd)!important}
+.grid{display:grid;gap:12px}
+label,.lb{display:block;font-size:13px;color:var(--mu)}
+.st{display:flex;gap:8px;margin-top:6px}.st .f{margin:0;text-align:center;min-width:0;flex:1}.st .btn{width:48px;padding:0;font-size:20px}
+.f{display:block;width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);font:inherit}
+.total{margin-top:14px;padding:14px;border:1px solid var(--rust);border-radius:14px;text-align:center;background:var(--rd)}
+.big{font-size:48px;line-height:1;font-weight:700;color:var(--rust)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn.p{background:var(--rust);border-color:var(--rust);color:var(--bg);font-weight:600}
+.chip{border-radius:99px;padding:6px 12px;font-size:12px;color:var(--mu)}
+.chip.on{color:var(--fg)}
+.mix{border:1px solid var(--ok);background:var(--bg2);border-radius:12px;padding:10px 12px;margin:12px 0}
+.li{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.li .t{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.li .n{font-size:24px;font-weight:700;line-height:1}
+.bar{height:6px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--rust)}.bar i.b{background:var(--ok)}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--sf);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{border:0;background:none;font-size:11px;color:var(--mu);padding:6px 0}
+nav button.on{color:var(--rust);background:none!important}
+nav b{display:block;font-size:18px;line-height:1.2}
+footer{margin:28px 0 0;text-align:center;color:var(--mu);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">HP</div><div><h1>Building HP</h1><p>Рейд-калькулятор</p></div></header>
+<main id="m"></main>
+<nav id="nav"></nav>
+</div>
+<script>
+const SEC={c4:3,rocket:6,satchel:3,explo:.3,propane:3,hv:5,beancan:2},SULFUR_PER_SEC=15,SWITCH_SEC=4;
+const B=[["c4","C4","C4",2200,1000,"верстак 3"],["rocket","Ракета","Ракета",1400,650,"верстак 3"],["satchel","Сатчель","Сатчель",480,240,"верстак 1, бывают осечки"],["explo","Разрывные 5.56","Разрыв.",25,10,"верстак 3"],["propane","Пропановая бомба","Пропан",900,500,"верстак 2"],["hv","Скоростная ракета","Скоростная",200,100,"верстак 2, слабый сплэш"],["beancan","Бобовка","Бобовка",120,60,"верстак 1, бывают осечки"]].map(([id,name,short,sulfur,gp,note])=>({id,name,short,sulfur,gp,note,sec:SEC[id]}));
+const BY=Object.fromEntries(B.map(b=>[b.id,b]));
+const ids=["c4","rocket","satchel","explo","beancan","propane","hv"];
+const P=(id,name,hp,a)=>({id,name,hp,counts:Object.fromEntries(ids.map((k,i)=>[k,a[i]]))});
+const BP={twig:P("twig","Солома",10,[1,1,1,1,1,1,1]),wood:P("wood","Дерево",250,[1,2,3,49,18,2,9]),stone:P("stone","Камень",500,[2,4,10,185,46,7,32]),metal:P("metal","Металл",1000,[4,8,23,400,112,13,67]),armored:P("armored","МВК",2000,[8,15,46,799,223,25,134])};
+const DP={wood:P("d-wood","Деревянная дверь",200,[1,1,2,19,6,1,4]),sheet:P("d-sheet","Железная дверь",250,[1,2,4,63,18,2,11]),garage:P("d-garage","Гаражная дверь",600,[2,3,9,150,42,5,25]),armored:P("d-armored","МВК дверь",1000,[3,5,15,250,69,8,42])};
+const TP={turret:P("turret","Автотурель",1000,[1,4,2,112,16,6,3]),guntrap:P("guntrap","Гантрап",300,[1,2,2,34,7,2,1])};
+const CAT={wall:"Стена",foundation:"Фундамент",floor:"Пол",roof:"Крыша",stairs:"Лестница",doorway:"Дверной проём",window:"Оконный проём",frame:"Каркас",ramp:"Рампа"};
+const scale=(b,f,t)=>t===f?{...b}:Object.fromEntries(ids.map(k=>[k,Math.max(1,Math.ceil(b[k]*t/f))]));
+const lineCost=(c,q,only)=>B.filter(b=>!only||only.includes(b.id)).map(b=>{const n=c[b.id]*q;return{...b,n,sulfur:n*b.sulfur,gp:n*b.gp}}).sort((a,b)=>a.sulfur-b.sulfur);
+const mixSec=p=>p.reduce((s,x)=>s+x.sec,0)+(p.length>1?SWITCH_SEC:0);
+function mixLoad(c,hp,sel,q){const T=B.filter(b=>sel.includes(b.id)&&c[b.id]>0).map(b=>b.id);if(!T.length||hp<=0)return[];
+let best=[],bs=1/0;const cons=p=>{p=p.filter(x=>x.n>0);if(!p.length)return;const s=p.reduce((a,x)=>a+x.n*BY[x.id].sulfur,0),t=p.reduce((a,x)=>a+x.n*BY[x.id].sec,0)+(p.length>1?SWITCH_SEC:0),sc=s+t*SULFUR_PER_SEC;if(sc<bs-1e-9){bs=sc;best=p}};
+T.forEach(a=>cons([{id:a,n:c[a]}]));
+T.forEach(a=>T.forEach(b=>{if(a!=b)for(let n=1;n<c[a];n++)cons([{id:a,n},{id:b,n:Math.ceil((1-n/c[a])*c[b]-1e-9)}])}));
+return best.map(({id,n})=>{const b=BY[id],k=n*q;return{...b,n:k,sulfur:k*b.sulfur,gp:k*b.gp,sec:k*b.sec}}).sort((x,y)=>BY[y.id].sulfur-BY[x.id].sulfur)}
+
+const $=s=>document.querySelector(s),nf=n=>n.toLocaleString("ru-RU");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ld=k=>{try{const d=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(d)?d:[]}catch{return[]}};
+const sv=(k,d)=>{try{localStorage.setItem(k,JSON.stringify(d))}catch{}};
+const S={tab:"calc",mode:"build",cat:"wall",mat:"stone",door:"sheet",trap:"turret",qty:1,hp:500,cn:"",ch:"",cm:"stone",
+picked:(()=>{const t=ld("rustRaidTools").filter(i=>BY[i]);return t.length?t:B.map(b=>b.id)})(),saved:ld("rustBuildingSaved"),mod:ld("rustBuildingModified"),plan:ld("rustRaidPlan")};
+const prof=()=>S.mode=="build"?BP[S.mat]:S.mode=="door"?DP[S.door]:TP[S.trap];
+const title=()=>S.mode=="build"?`${CAT[S.cat]} · ${BP[S.mat].name}`:prof().name;
+const calc=()=>{const p=prof(),est=S.hp!==p.hp,c=p.id=="twig"?p.counts:scale(p.counts,p.hp,S.hp);return{p,est,c,rows:lineCost(c,S.qty,S.picked),mix:mixLoad(c,S.hp,S.picked,S.qty)}};
+const opts=(o,sel,f)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k==sel?" selected":""}>${f(v,k)}</option>`).join("");
+const sum=a=>nf(a.reduce((s,m)=>s+m.sulfur,0));
+
+function out(){const{p,est,c,rows,mix}=calc(),best=rows[0],worst=rows[rows.length-1]?.sulfur||1;
+return`<div class="card"><div class="total" style="margin:0 0 14px"><div class="mu xs">Общая прочность</div><div class="big">${nf(S.hp*S.qty)} HP</div><div class="mu" style="font-size:13px;margin-top:6px">${esc(title())} · ${nf(S.hp)} HP · ${S.qty} шт.${est?" · HP изменены, расход оценён пропорционально":""}</div></div>
+<div class="t" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:10px"><h2 style="margin:0">Чем ломаешь</h2>${best?`<div class="mu xs" style="text-align:right">дешевле из выбранных<br><b class="ok" style="font-size:13px">${best.n} × ${best.name} · ${nf(best.sulfur)} серы</b></div>`:""}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">${B.map(b=>`<button class="chip${S.picked.includes(b.id)?" on":""}" data-a="tool" data-v="${b.id}">${b.short}</button>`).join("")}</div>
+${mix.length?`<div class="mix"><div class="ok xs">${mix.length>1?"Смесь":"Оптимально"}</div><div style="font-weight:600;margin-top:2px">${mix.map(m=>`${m.n} × ${m.short}`).join(" + ")}</div><div class="mu xs">${sum(mix)} серы · ≈ ${Math.round(mixSec(mix))} с. Берём только то, что выгодно по сере и времени — остальные выбранные типы в расчёт не попадают</div></div>`:""}
+${rows.length?"":'<p class="mu">Отметь хотя бы один тип взрывчатки.</p>'}
+${p.id=="twig"?'<p class="mu" style="font-size:13px">Солому не рейдят взрывчаткой. В таблице — минимум 1 заряд, это перерасход.</p>':""}
+${rows.map((r,i)=>`<div class="li"><div class="t"><div><b>${r.n} × ${r.name}</b><div class="mu xs">${r.note}</div></div><div style="text-align:right"><div class="n big">${nf(r.sulfur)}</div><div class="mu xs">серы · ${nf(r.gp)} пороха</div></div></div><div class="bar"><i class="${i?"":"b"}" style="width:${Math.max(8,r.sulfur/worst*100)}%"></i></div></div>`).join("")}
+<p class="mu xs" style="margin:12px 0 0">Ванильный Rust, жёсткая сторона, без падения урона. Сатчели и банки могут не сдетонировать — бери запас. Цифры сверены с публичными таблицами и могут сдвинуться после патча.</p></div>`}
+
+function form(){const m=S.mode;return`<div class="card"><div class="seg">${[["build","Постройка"],["door","Дверь"],["trap","Ловушка"]].map(([k,v])=>`<button class="${m==k?"on":""}" data-a="mode" data-v="${k}">${v}</button>`).join("")}</div>
+<div class="grid">${m=="build"?`<label>Категория<select class="f" data-s="cat">${opts(CAT,S.cat,v=>v)}</select></label><label>Материал<select class="f" data-s="mat">${opts(BP,S.mat,v=>`${v.name} · ${nf(v.hp)} HP`)}</select></label>`
+:m=="door"?`<label>Дверь<select class="f" data-s="door">${opts(DP,S.door,v=>`${v.name} · ${nf(v.hp)} HP`)}</select></label>`
+:`<label>Ловушка<select class="f" data-s="trap">${opts(TP,S.trap,v=>`${v.name} · ${nf(v.hp)} HP`)}</select></label>`}
+<div class="lb">Количество<div class="st"><button class="btn" data-a="qm" aria-label="Меньше">−</button><input class="f" type="number" min="1" max="99" value="${S.qty}" data-i="qty" aria-label="Количество"><button class="btn" data-a="qp" aria-label="Больше">+</button></div></div>
+<label>HP одной части<input class="f" type="number" min="1" value="${S.hp}" data-i="hp"></label></div>
+<div class="row"><button class="btn p" data-a="addplan">+ В маршрут</button><button class="btn" data-a="save">Сохранить</button><button class="btn" data-a="reset">Сброс</button></div></div>`}
+
+function planView(){const tot={};ids.forEach(k=>tot[k]=0);S.plan.forEach(r=>ids.forEach(k=>{if(S.picked.includes(k))tot[k]+=r.counts[k]*r.qty}));
+const rows=lineCost(tot,1,S.picked),used={};S.plan.forEach(r=>mixLoad(r.counts,r.hp,S.picked,r.qty).forEach(x=>{const u=used[x.id]??{short:x.short,n:0,sulfur:0};u.n+=x.n;u.sulfur+=x.sulfur;used[x.id]=u}));const pm=Object.values(used);
+return`<div class="card"><h2>Маршрут рейда</h2><p class="mu" style="font-size:13px;margin:0 0 6px">Сложи стены и двери. Сумма только по отмеченным типам взрывчатки.</p>${S.plan.length?"":'<p class="mu">Пока пусто. Добавь цель из расчёта.</p>'}
+${S.plan.map((r,i)=>`<div class="ln"><div><b>${esc(r.title)}</b><div class="mu xs">${r.qty} шт. × ${nf(r.hp)} HP${r.estimated?" · оценка":""}</div></div><button class="btn" data-a="delplan" data-v="${i}">Удалить</button></div>`).join("")}
+${S.plan.length?'<button class="btn" style="margin-top:12px" data-a="clrplan">Очистить маршрут</button>':""}</div>
+${S.plan.length?`<div class="card"><h2>Только выбранные</h2><p class="mu" style="font-size:13px;margin:0 0 10px">Общая прочность маршрута: ${nf(S.plan.reduce((s,r)=>s+r.hp*r.qty,0))} HP</p>${pm.length>1?`<p style="font-size:14px;margin:0 0 10px">Смесь на весь путь: <b class="ok">${pm.map(m=>`${m.n} × ${m.short}`).join(" + ")}</b> · ${sum(pm)} серы</p>`:""}${rows.map((r,i)=>`<div style="display:flex;justify-content:space-between;padding:4px 0"><span class="${i?"":"ok"}" style="${i?"":"font-weight:600"}">${r.n} × ${r.name}</span><span class="mu">${nf(r.sulfur)} серы</span></div>`).join("")}</div>`:""}`}
+
+const panel=(t,b)=>`<div class="card"><h2>${t}</h2>${b}</div>`;
+const hpRows=o=>Object.values(o).map(p=>`<div class="ln"><b>${p.name}</b><span class="big" style="font-size:24px;font-weight:700">${nf(p.hp)} HP</span></div>`).join("");
+
+function render(){
+let h="";
+if(S.tab=="calc")h=`<section>${form()}<div id="out">${out()}</div></section>`;
+else if(S.tab=="plan")h=`<section>${planView()}</section>`;
+else if(S.tab=="catalog")h=`<section>${panel("Прочность материалов",hpRows(BP))}${panel("Двери",hpRows(DP))}${panel("Ловушки",hpRows(TP))}</section>`;
+else if(S.tab=="modified")h=`<section>${panel("Своя прочность",`<p class="mu" style="font-size:13px;margin:0 0 12px">Для серверов, где HP построек изменены. Запись справочная — в расчёте правь поле HP вручную.</p><label>Название<input class="f" data-i="cn" value="${esc(S.cn)}" placeholder="Например, каменная стена ×2"></label><div class="grid" style="margin-top:12px"><label>Материал<select class="f" data-s="cm">${opts(BP,S.cm,v=>v.name)}</select></label><label>HP<input class="f" type="number" min="1" data-i="ch" value="${esc(S.ch)}"></label></div><button class="btn p" style="margin-top:12px" data-a="addmod">Добавить</button>`)}${panel("Список",(S.mod.length?"":'<p class="mu">Пока нет записей.</p>')+S.mod.map((m,i)=>`<div class="ln"><div><b>${esc(m.name)}</b><div class="mu xs">${esc(m.material)} · ${nf(m.hp)} HP</div></div><button class="btn" data-a="delmod" data-v="${i}">Удалить</button></div>`).join(""))}</section>`;
+else h=panel("Сохранённые записи",(S.saved.length?"":'<p class="mu">Пока ничего не сохранено.</p>')+S.saved.map((s,i)=>`<div class="ln"><div><b>${esc(s.title)}</b><div class="mu xs">${s.quantity} × ${nf(s.hp)} = ${nf(s.total)} HP · дешевле: ${esc(s.method)} (${nf(s.sulfur)} серы)</div></div><button class="btn" data-a="delsaved" data-v="${i}">Удалить</button></div>`).join("")+(S.saved.length?'<button class="btn" style="margin-top:12px" data-a="clrsaved">Очистить список</button>':""));
+$("#m").innerHTML=h+'<footer>На телефоне: меню браузера → «Добавить на главный экран».</footer>';
+$("#nav").innerHTML=[["calc","Расчёт","🧮"],["plan","Рейд","🧭"],["catalog","База","📚"],["modified","HP","🎚"],["saved","Моё","🔖"]].map(([k,l,i])=>`<button class="${S.tab==k?"on":""}" data-a="tab" data-v="${k}"><b>${i}</b>${l}${k=="plan"&&S.plan.length?" "+S.plan.length:""}</button>`).join("")}
+
+const upOut=()=>{const o=$("#out");if(o)o.innerHTML=out()};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,v=t.dataset.v;
+if(a=="tab")S.tab=v;
+else if(a=="mode"){S.mode=v;S.hp=prof().hp}
+else if(a=="tool"){S.picked=S.picked.includes(v)?S.picked.filter(i=>i!=v):[...S.picked,v];sv("rustRaidTools",S.picked);upOut();return}
+else if(a=="addplan"){const{est,c}=calc();S.plan=[{id:Date.now()+"",title:title(),qty:S.qty,hp:S.hp,counts:c,estimated:est||prof().id=="twig"},...S.plan].slice(0,24);sv("rustRaidPlan",S.plan);S.tab="plan"}
+else if(a=="save"){const b=calc().rows[0];if(!b)return;S.saved=[{title:title(),hp:S.hp,quantity:S.qty,total:S.hp*S.qty,sulfur:b.sulfur,method:`${b.n} × ${b.short}`},...S.saved].slice(0,50);sv("rustBuildingSaved",S.saved);t.textContent="Сохранено";return}
+else if(a=="qm"||a=="qp"){S.qty=Math.min(99,Math.max(1,S.qty+(a=="qp"?1:-1)))}
+else if(a=="reset"){S.mode="build";S.cat="wall";S.mat="stone";S.hp=500;S.qty=1}
+else if(a=="delplan"){S.plan.splice(+v,1);sv("rustRaidPlan",S.plan)}
+else if(a=="clrplan"){S.plan=[];sv("rustRaidPlan",S.plan)}
+else if(a=="addmod"){const n=Math.floor(Number(S.ch));if(!S.cn.trim()||!Number.isFinite(n)||n<1)return;S.mod=[{name:S.cn.trim(),hp:n,material:BP[S.cm].name},...S.mod];sv("rustBuildingModified",S.mod);S.cn="";S.ch=""}
+else if(a=="delmod"){S.mod.splice(+v,1);sv("rustBuildingModified",S.mod)}
+else if(a=="delsaved"){S.saved.splice(+v,1);sv("rustBuildingSaved",S.saved)}
+else if(a=="clrsaved"){S.saved=[];sv("rustBuildingSaved",S.saved)}
+render()});
+document.addEventListener("change",e=>{const k=e.target.dataset.s;if(!k)return;S[k]=e.target.value;
+if(k=="mat"||k=="door"||k=="trap")S.hp=prof().hp;
+if(k=="cm")return;render()});
+document.addEventListener("input",e=>{const k=e.target.dataset.i;if(!k)return;const v=e.target.value;
+if(k=="qty"){const n=Number(v);S.qty=Number.isFinite(n)?Math.min(99,Math.max(1,Math.floor(n))):1;upOut()}
+else if(k=="hp"){S.hp=Math.max(1,Number(v)||1);upOut()}
+else S[k]=v});
+render();
+</script>
+</body>
+</html>
